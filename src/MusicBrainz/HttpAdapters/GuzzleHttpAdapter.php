@@ -67,11 +67,13 @@ class GuzzleHttpAdapter extends AbstractHttpAdapter
             }
         }
 
-        $request = $this->client->request('GET', $path, $guzzleOptions);
+        try {
+            $request = $this->client->request('GET', $path, $guzzleOptions);
+        } finally {
+            // musicbrainz throttle
+            sleep(1);
+        }
 
-        // musicbrainz throttle
-        sleep(1);
-
-        return json_decode((string) $request->getBody(), $returnArray);
+        return $this->decodeResponse((string) $request->getBody(), $request->getStatusCode(), $returnArray);
     }
 }

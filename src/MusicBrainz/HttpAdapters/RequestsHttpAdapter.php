@@ -3,6 +3,7 @@
 namespace MusicBrainz\HttpAdapters;
 
 use MusicBrainz\Exception;
+use WpOrg\Requests\Exception as RequestsException;
 use WpOrg\Requests\Requests;
 
 /**
@@ -62,11 +63,15 @@ class RequestsHttpAdapter extends AbstractHttpAdapter
             }
         }
 
-        $request = Requests::get($url, $headers, $requestOptions);
+        try {
+            $request = Requests::get($url, $headers, $requestOptions);
+        } catch (RequestsException $exception) {
+            throw new Exception('MusicBrainz request failed: ' . $exception->getMessage(), 0, $exception);
+        } finally {
+            // musicbrainz throttle
+            sleep(1);
+        }
 
-        // musicbrainz throttle
-        sleep(1);
-
-        return json_decode($request->body, $returnArray);
+        return $this->decodeResponse($request->body, (int) $request->status_code, $returnArray);
     }
 }
